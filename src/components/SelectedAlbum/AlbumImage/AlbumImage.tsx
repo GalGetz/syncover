@@ -1,42 +1,74 @@
-import React, { FC, useCallback, useEffect, useMemo, useState } from 'react';
+import { FC, useEffect, useMemo, useRef, useState } from 'react';
 import { useHighResImage } from '../../../hooks/useHighResImage';
-import { fetchImage } from '../../../utils/data/albumImageFetcher';
-import { AlbumImg, AlbumImageWrapper } from './AlbumImage.styles';
+import { useIsTouch } from '../../../hooks/useBreakpoint';
+import {
+	AlbumImg,
+	AlbumImageColumn,
+	AlbumImageSlot,
+	AlbumImageStatic,
+	AlbumImageWrapper,
+} from './AlbumImage.styles';
 import { IAlbumImageProps } from './AlbumImage.types';
-import { GridItemPosition } from '../../../common/uiTypes';
-import { useWindowWidth } from '../../../hooks/useWindowResize';
+import { Rect } from '../../../common/uiTypes';
 import { MusicPlayer } from '../MusicPlayer/MusicPlayer';
 
 export const AlbumImage: FC<IAlbumImageProps> = ({ position, album }) => {
 	const { albumImage } = useHighResImage(album);
-	const [albumSize, setAlbumSize] = useState<'small' | 'large'>('small');
-	const { windowWidth, isLargeWindow } = useWindowWidth();
+	const isTouch = useIsTouch();
+	const slotRef = useRef<HTMLDivElement>(null);
+	const [targetRect, setTargetRect] = useState<Rect>();
 
-	// Trigger item enlargemenet animation
+	// Where the cover starts: the grid tile the user clicked.
+	const sourceRect: Rect = useMemo(
+		() => ({
+			top: position.top,
+			left: position.left,
+			width: position.right - position.left,
+			height: position.bottom - position.top,
+		}),
+		[position],
+	);
+
+	// Where it lands: measured off the flow slot rather than derived from
+	// hardcoded offsets, so it stays correct at every window size.
 	useEffect(() => {
-		setAlbumSize('large');
+		const measure = () => {
+			const slot = slotRef.current;
+			if (!slot) return;
+
+			const { top, left, width, height } = slot.getBoundingClientRect();
+			setTargetRect({ top, left, width, height });
+		};
+
+		// next frame, so the cover paints at its grid position first and the
+		// transition to the slot actually runs
+		const frame = requestAnimationFrame(measure);
+		window.addEventListener('resize', measure);
+
+		return () => {
+			cancelAnimationFrame(frame);
+			window.removeEventListener('resize', measure);
+		};
 	}, []);
 
-	const targetPosition: GridItemPosition = useMemo(() => {
-		const imageWidth = isLargeWindow ? 586 : 420;
-		const offset = isLargeWindow ? 220 : 110;
-		return {
-			top: 90,
-			bottom: 0,
-			right: 0,
-			left: windowWidth - imageWidth - offset,
-		};
-	}, [isLargeWindow, windowWidth]);
+	if (isTouch) {
+		return (
+			<AlbumImageColumn>
+				<AlbumImageStatic>
+					<AlbumImg src={albumImage} />
+				</AlbumImageStatic>
+				<MusicPlayer album={album} />
+			</AlbumImageColumn>
+		);
+	}
 
 	return (
-		<AlbumImageWrapper
-			size={albumSize}
-			sourcePosition={position}
-			targetPosition={targetPosition}
-			isLargeWindow={isLargeWindow}
-		>
-			<AlbumImg src={albumImage} />
-			<MusicPlayer album={album} />
-		</AlbumImageWrapper>
+		<>
+			<AlbumImageSlot ref={slotRef} />
+			<AlbumImageWrapper rect={targetRect ?? sourceRect}>
+				<AlbumImg src={albumImage} />
+				<MusicPlayer album={album} />
+			</AlbumImageWrapper>
+		</>
 	);
 };

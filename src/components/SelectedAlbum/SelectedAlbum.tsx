@@ -63,8 +63,10 @@ export const SelectedAlbum: FC<ISelectedAlbumProps> = ({
 		<OverlayWrapper>
 			<AlbumHeader onCloseClick={onDismiss} onShuffleClick={onShuffle} />
 			<AlbumContent>
-				<AlbumImage album={selectedAlbum} position={albumPosition} />
+				{/* details first: AlbumContent is a flex row, so the cover's
+				    slot sits to its right (and above it on mobile) */}
 				<AlbumDetails album={selectedAlbum} />
+				<AlbumImage album={selectedAlbum} position={albumPosition} />
 			</AlbumContent>
 			<SimilarAlbums
 				selectedAlbum={selectedAlbum}

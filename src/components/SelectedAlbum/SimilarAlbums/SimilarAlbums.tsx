@@ -22,6 +22,7 @@ export const SimilarAlbums: FC<ISimilarAlbumsProps> = ({
 		return albums.slice(0, 10).map((album, index) => {
 			return (
 				<SimilarAlbum
+					key={album.id}
 					album={album}
 					albumIndex={index}
 					onClick={onClick}

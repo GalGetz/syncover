@@ -1,4 +1,4 @@
-export const DEFAULT_GRID_TILE_SIZE = 50;
+// grid tile sizes live in common/breakpoints.ts, since they vary per breakpoint
 export const bestAlbumsNeighbors = [
 	'ccb10089-3b1c-4d1a-a6a9-ff232db39e80',
 	'e7a96af9-c2d6-3182-9749-22e7c9d5e15d',

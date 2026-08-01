@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AlbumId, AlbumData } from '../common/dataTypes';
 import { fetchAlbums } from '../utils/data/albumDataLoader';
-import { fetchAlbumImages } from '../utils/data/albumImageFetcher';
 import { buildAlbumDataMapping } from '../utils/data/albumDataMapper';
 
 export const useAlbumsData = (limitAlbumsCount?: number) => {
@@ -10,13 +9,10 @@ export const useAlbumsData = (limitAlbumsCount?: number) => {
 
 	useEffect(() => {
 		const loadTask = async () => {
+			// only the dataset is waited on now: covers stream in per tile, so
+			// the loader is no longer gated on ~3,500 image requests
 			const albums = await fetchAlbums(limitAlbumsCount);
-			const albumImages = await fetchAlbumImages(albums);
-			const albumsDataMapping = buildAlbumDataMapping(
-				albums,
-				albumImages,
-			);
-			setAlbumsData(albumsDataMapping);
+			setAlbumsData(buildAlbumDataMapping(albums));
 			setIsLoading(false);
 		};
 

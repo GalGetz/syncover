@@ -1,4 +1,5 @@
 import styled from 'styled-components';
+import { media } from '../../common/breakpoints';
 import { FadeInDiv } from '../Base/FadeInDiv';
 
 export const IconWrapper = styled.div`
@@ -43,18 +44,22 @@ export const ButtonWrapper = styled(FadeInDiv)`
 		transition: all 200ms 200ms ease-in-out;
 	}
 
-	&:hover {
-		width: 177px;
-		background: #ffffff;
-		box-shadow: 7.86885px 7.86885px 3.93443px rgba(0, 0, 0, 0.5);
-		cursor: pointer;
+	/* the label slides out on hover. On touch there is nothing to trigger it, so
+	   these stay icon-only buttons rather than sticking open after a tap. */
+	${media.hover} {
+		&:hover {
+			width: 177px;
+			background: #ffffff;
+			box-shadow: 7.86885px 7.86885px 3.93443px rgba(0, 0, 0, 0.5);
+			cursor: pointer;
 
-		span {
-			opacity: 1;
+			span {
+				opacity: 1;
+			}
 		}
-	}
 
-	&:first-child:hover {
-		width: 160px;
+		&:first-child:hover {
+			width: 160px;
+		}
 	}
 `;

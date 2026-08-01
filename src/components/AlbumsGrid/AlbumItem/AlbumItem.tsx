@@ -22,6 +22,7 @@ import { fetchImage } from '../../../utils/data/albumImageFetcher';
 import { ZoomOutButton } from './ZoomOutButton';
 import { useZoomButton } from './useZoomButton';
 import { useIsVisible } from '../../../hooks/useIsVisible';
+import { GRID_ZOOM_DURATION_MS } from '../../../common/breakpoints';
 
 export const AlbumItem: FC<IAlbumItemProps> = ({
 	album,
@@ -54,6 +55,26 @@ export const AlbumItem: FC<IAlbumItemProps> = ({
 		fetchImageForFocus();
 	}, [album.image, album.thumbnails.large, className]);
 
+	/**
+	 * Entering the zoomed-out neighbours view scales the whole grid to 0.55
+	 * about its left edge, which moves this tile a long way from wherever it
+	 * was - proportionally to the grid's height, so on a tall mobile grid it
+	 * lands thousands of pixels off screen and you get a blank page. Once the
+	 * scale transition has settled, put the focused tile back in the middle.
+	 *
+	 * This also covers the shuffle button, which focuses a random album that
+	 * was never on screen to begin with.
+	 */
+	useEffect(() => {
+		if (!isFocused || !isGridZoomedOut) return undefined;
+
+		const timer = setTimeout(() => {
+			ref.current?.scrollIntoView({ block: 'center', inline: 'center' });
+		}, GRID_ZOOM_DURATION_MS);
+
+		return () => clearTimeout(timer);
+	}, [isFocused, isGridZoomedOut]);
+
 	const handleHover = useCallback(() => {
 		onHover(album);
 	}, [album, onHover]);
@@ -81,7 +102,7 @@ export const AlbumItem: FC<IAlbumItemProps> = ({
 	}, [isFocused, isGridZoomedOut, isRelated]);
 
 	if (!isVisible || !shouldRender) {
-		return <AlbumItemPlaceholder ref={ref} />;
+		return <AlbumItemPlaceholder ref={ref} imageSize={itemSize} />;
 	}
 
 	return (
@@ -99,12 +120,16 @@ export const AlbumItem: FC<IAlbumItemProps> = ({
 				onClick={onZoomOut}
 				shouldRender={shouldRenderButton}
 			/>
+			{/* no onClick/onMouseEnter here: the image exactly fills the
+			    container, whose handlers already receive the bubbled event.
+			    Binding both fired every tap twice, which collapsed the
+			    focus-then-open tap sequence on touch into a single tap. */}
 			<MemoizedImage
 				src={albumImage}
 				imageSize={itemSize}
 				alt={album.albumName}
-				onMouseEnter={handleHover}
-				onClick={handleClick}
+				loading="lazy"
+				decoding="async"
 				className={className}
 			/>
 		</AlbumItemContainer>

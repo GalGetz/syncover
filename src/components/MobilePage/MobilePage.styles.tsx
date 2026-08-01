@@ -6,6 +6,8 @@ export const OverlayWrapper = styled.div`
 	display: flex;
 	width: 100%;
 	height: 100%;
+	height: 100dvh;
+	overflow-y: auto;
 	top: 0;
 	left: 0;
 	right: 0;

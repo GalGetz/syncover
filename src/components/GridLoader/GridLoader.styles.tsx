@@ -3,6 +3,8 @@ import styled from 'styled-components';
 export const GridLoaderWrapper = styled.div`
 	width: 100%;
 	height: 100vh;
+	/* dvh where supported, so the iOS URL bar does not push the spinner down */
+	height: 100dvh;
 	display: flex;
 	justify-content: center;
 	align-items: center;

@@ -1,4 +1,5 @@
 import styled from 'styled-components';
+import { media } from '../../../../common/breakpoints';
 import { FadeInDiv } from '../../../Base/FadeInDiv';
 
 export const AlbumColorsContainer = styled(FadeInDiv)`
@@ -7,6 +8,12 @@ export const AlbumColorsContainer = styled(FadeInDiv)`
 	align-items: center;
 	justify-content: flex-start;
 	user-select: none;
+
+	${media.mobile} {
+		/* ten fixed-width swatches overflow a phone in one line */
+		flex-wrap: wrap;
+		gap: 6px;
+	}
 `;
 
 export const AlbumColorWrapper = styled.div<{ color: string }>`
@@ -20,8 +27,15 @@ export const AlbumColorWrapper = styled.div<{ color: string }>`
 	flex-shrink: 0;
 	user-select: none;
 
-	@media (max-width: 1799px) {
+	${media.belowWide} {
 		width: 24px;
 		height: 24px;
+	}
+
+	${media.mobile} {
+		width: 22px;
+		height: 22px;
+		/* gap handles the spacing once these wrap */
+		margin-right: 0;
 	}
 `;

@@ -3,7 +3,14 @@ import styled from 'styled-components';
 import { FadeInImg } from '../../Base/FadeInImg';
 import { FadeInDiv } from '../../Base/FadeInDiv';
 
-export const AlbumItemPlaceholder = styled.div`
+/**
+ * Stands in for a tile that has not been scrolled to yet. It carries the tile's
+ * size so the grid's geometry is identical whether or not the real tile has
+ * mounted - otherwise scrolling would reflow the whole mosaic.
+ */
+export const AlbumItemPlaceholder = styled.div<{ imageSize: number }>`
+	width: ${({ imageSize }) => `${imageSize}px`};
+	height: ${({ imageSize }) => `${imageSize}px`};
 	background-color: #282c34;
 `;
 

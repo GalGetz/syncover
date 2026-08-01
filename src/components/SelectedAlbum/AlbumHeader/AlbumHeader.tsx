@@ -1,5 +1,6 @@
 import React, { FC } from 'react';
 import styled from 'styled-components';
+import { media } from '../../../common/breakpoints';
 import { ActionButton } from '../ActionButton/ActionButton';
 
 export interface IAlbumHeader {
@@ -13,9 +14,17 @@ const AlbumHeaderContainer = styled.div`
 	justify-content: space-between;
 	align-items: center;
 	width: 100%;
-	height: 250px;
+	/* was a flat 250px, which ate a third of a 800px-tall laptop before the
+	   details column got any room */
+	height: min(250px, 22vh);
+	flex: none;
 	box-sizing: border-box;
-	padding: 10px 40px 0;
+	padding: 10px min(40px, 4vw) 0;
+
+	${media.mobile} {
+		height: 72px;
+		padding: 8px 12px 0;
+	}
 `;
 
 export const AlbumHeader: FC<IAlbumHeader> = ({

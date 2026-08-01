@@ -1,8 +1,7 @@
-import { Album, AlbumId, AlbumImage, AlbumData } from '../../common/dataTypes';
+import { Album, AlbumId, AlbumData } from '../../common/dataTypes';
 
 export const buildAlbumDataMapping = (
 	albums: Album[],
-	albumImages: AlbumImage[],
 ): Record<AlbumId, AlbumData> => {
 	const allAlbumIds = albums.map((album) => album.id);
 
@@ -14,7 +13,9 @@ export const buildAlbumDataMapping = (
 		const albumData = {
 			...album,
 			similarAlbums: validSimilarAlbums,
-			image: albumImages.find((image) => album.id === image.id)?.image,
+			// the CDN url itself - the browser fetches it lazily when the tile
+			// scrolls into view, rather than all 3,567 of them up front
+			image: album.thumbnails.small,
 		};
 
 		return {
