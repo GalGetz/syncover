@@ -1,46 +1,107 @@
-# Getting Started with Create React App
+# Syncover
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+**An interactive exploration of 3,567 music album covers, from 1956 to the present.**
 
-## Available Scripts
+Every cover is analysed for its dominant colours, its typography and people, and its design style. Hover one and its visually similar neighbours light up across the grid; open one and you see the machine's reading of it.
 
-In the project directory, you can run:
+### → [syncover.co](https://syncover.co)
 
-### `npm start`
+![The Syncover grid](docs/images/grid.jpg)
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in the browser.
+A final project for the Department of Visual Communication, Tel Aviv University. The accompanying essay lives at [syncover.webflow.io](https://syncover.webflow.io/).
 
-The page will reload if you make edits.\
-You will also see any lint errors in the console.
+---
 
-### `npm test`
+## What you're looking at
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+The nostalgic listener longs for the record store, where the first encounter with an album happens through its cover art. Syncover offers a different way in: an algorithm reads each cover's design features, and those features become the connections between albums — not genre, not artist, not year.
 
-### `npm run build`
+Clicking a cover opens its reading: extracted colour palette, detected design traits, the track playing from YouTube, and the **graphic vector** — an abstraction of the cover's composition.
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+![Album detail view](docs/images/detail.jpg)
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+## The graphic vector
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+![How the graphic vector is composed](docs/images/graphic-vector.png)
 
-### `npm run eject`
+Each cover is reduced to a diagram built entirely from the analysis:
 
-**Note: this is a one-way operation. Once you `eject`, you can’t go back!**
+- the **square** is the cover; shapes inside mark what was detected, and where
+- **wave-filled shapes** are people, **line-filled rectangles** are typography — drawn as the detector's four-corner polygons, so they sit at the angle they were found and can spill past the frame
+- **colours** are the cover's two most dominant
+- around it, six design-style categories sit at the points of a hexagon — **Drawing, Photography, Musical, Geometric, Fashion, Urban** — and the album's detected styles are joined by a stretched line. One style collapses to a point, two make a line, three or more a polygon
 
-If you aren’t satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+Toggling the hexagon button in the detail view redraws the similar albums as their vectors, so you compare compositions rather than artwork.
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you’re on your own.
+![Similar albums as graphic vectors](docs/images/similar.jpg)
 
-You don’t have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn’t feel obligated to use this feature. However we understand that this tool wouldn’t be useful if you couldn’t customize it when you are ready for it.
+## Running it locally
 
-## Learn More
+```bash
+npm install
+npm start        # http://localhost:3000
+```
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+```bash
+npm run build    # production build → build/
+npm test         # jest via react-scripts
+```
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+Desktop only — below 760 px the app deliberately shows a "not supported on mobile" page.
+
+Expect a slow first load: the grid prefetches all 3,567 thumbnails before it renders.
+
+Built with Create React App, TypeScript and styled-components. See [CLAUDE.md](CLAUDE.md) for the architecture in detail.
+
+## Deployment
+
+`main` is deployed automatically — **anything merged to `main` is live on [syncover.co](https://syncover.co) within a couple of minutes.** Work on a branch and open a PR.
+
+Hosting is **Cloudflare Workers static assets**: the build runs `npm run build`, then `npx wrangler deploy` uploads `build/`. [`wrangler.toml`](wrangler.toml) declares an assets-only Worker — no server code — with `not_found_handling = "single-page-application"` so any path resolves to the app.
+
+Two things that will trip you up:
+
+- **Don't add `public/_redirects`.** The usual SPA rule `/* /index.html 200` is rejected by Workers as an infinite loop; it already strips `.html`/`/index` before matching. Cloudflare *Pages* accepts that rule, Workers doesn't.
+- `firebase.json` is a leftover from the old hosting and is misconfigured (`"public": "public"` while the build outputs to `build/`). Ignore it; don't resurrect it.
+
+## What lives outside this repo
+
+Most of what makes this work isn't in the code. If you inherit this project, this is the part to read.
+
+### Infrastructure
+
+| | |
+|---|---|
+| Hosting | Cloudflare Workers, project `syncover`. The build and deploy commands, and which branch deploys, are configured in the Cloudflare dashboard — not in this repo. |
+| Domain | `syncover.co` is **registered at GoDaddy**, but its DNS is **hosted at Cloudflare** (nameservers `irma.ns.cloudflare.com` / `noel.ns.cloudflare.com`). Change records in Cloudflare, not GoDaddy. Renewals are still paid at GoDaddy. |
+| Custom domain | Attached under Workers & Pages → syncover → Domains. Cloudflare manages both the DNS record and the TLS certificate. |
+| `www` | Not configured — only the apex resolves. |
+
+### External services the running app depends on
+
+- **Spotify's CDN (`i.scdn.co`)** serves every album cover. The URLs are baked into the dataset; nothing is self-hosted. If Spotify rotates or removes an image, that tile goes blank, and only regenerating the dataset fixes it.
+- **YouTube** provides audio, through a hidden iframe driven by the `youtube_link` on each record. Dead or region-locked videos simply won't play.
+- **Google Fonts** serves Montserrat, loaded in `public/index.html`. The Gotham files in `src/fonts/` are bundled.
+
+### Things that no longer exist
+
+- The **graphic vector PNGs** were once fetched per album from `hatechnolog.com`. Every one of those URLs now 404s. They are regenerated in the browser as SVG instead — see `src/components/AlbumGraphic/`. Don't reintroduce that dependency.
+- The **Processing sketch** that originally drew those PNGs is lost. The current renderer was reverse-engineered from the surviving example images, which is also where `src/assets/personWaves.png` came from — one shared wave texture, identical for every album.
+- The project previously lived at `galzo/grid-research` and deployed to a Firebase project (`grid-research-54fab`) whose config was broken and served an unbuilt page.
+
+### The dataset
+
+`src/assets/db_dump_ns.json` (8 MB, 3,567 albums) is the single source of truth, and **the pipeline that produced it is not in this repo**. It was assembled from:
+
+- [MusicBrainz](https://musicbrainz.org/doc/MusicBrainz_Database/Download) — album, artist, track and release metadata
+- [Spotify API](https://developer.spotify.com/documentation/web-api/) — cover artwork
+- Google Vision API — style categories plus face, person and text detection, mapped down to the six traits
+- a nearest-neighbours pass over the extracted features — the `ns` field on each record
+
+Nothing in the repository can regenerate or extend this file. Treat it as an artifact.
+
+## Credits
+
+A final project for the Department of Visual Communication, Tel Aviv University.
+Graphic vectors originally generated with [Processing](https://processing.org/).
+Album data from [MusicBrainz](https://musicbrainz.org/) and the [Spotify API](https://developer.spotify.com/documentation/web-api/).
