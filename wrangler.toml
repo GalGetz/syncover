@@ -1,0 +1,8 @@
+name = "syncover"
+compatibility_date = "2026-08-01"
+
+# Static-asset-only Worker: no server code, just the CRA build output.
+[assets]
+directory = "./build"
+# every unknown path serves index.html, so deep links resolve to the app
+not_found_handling = "single-page-application"
