@@ -32,6 +32,22 @@ export const SelectedAlbum: FC<ISelectedAlbumProps> = ({
 		}
 	}, [selectedAlbum, setVideoId, toggleVideoPlay, videoId]);
 
+	/**
+	 * The overlay covers the window, but the page behind it is a mosaic several
+	 * screens wide and tall, so its scrollbars stayed live underneath and the
+	 * grid could be scrolled around behind a fixed overlay.
+	 */
+	useEffect(() => {
+		if (!selectedAlbum) return undefined;
+
+		const previous = document.body.style.overflow;
+		document.body.style.overflow = 'hidden';
+
+		return () => {
+			document.body.style.overflow = previous;
+		};
+	}, [selectedAlbum]);
+
 	useEffect(() => {
 		const handleKeyboard = (event: any) => {
 			// Escape button click

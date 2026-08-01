@@ -37,7 +37,7 @@ export const GraphicOverviewContainer = styled(FadeInDiv)`
  * with: header, title, colour strip, its own margins, and the similar-albums
  * row underneath. Measured at 1280x800, the tightest common laptop.
  */
-const VERTICAL_BUDGET = '440px';
+const VERTICAL_BUDGET = '360px';
 
 export const GraphicFitBox = styled.div`
 	position: relative;

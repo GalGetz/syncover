@@ -1,7 +1,14 @@
-import { FC, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import {
+	FC,
+	useCallback,
+	useContext,
+	useEffect,
+	useMemo,
+	useState,
+} from 'react';
 import { shuffle } from 'lodash';
 import { MemoizedAlbumItem } from './AlbumItem/AlbumItem';
-import { AlbumData, AlbumId } from '../../common/dataTypes';
+import { AlbumData } from '../../common/dataTypes';
 import { IAlbumsGridProps } from './AlbumsGrid.types';
 import { bestAlbumsNeighbors } from '../../common/consts';
 import { TILE_SIZE } from '../../common/breakpoints';
@@ -14,7 +21,7 @@ import {
 import { GridItemPosition } from '../../common/uiTypes';
 import { SelectedAlbum } from '../SelectedAlbum/SelectedAlbum';
 import { useFocusAlbum } from '../../hooks/useFocusAlbum';
-import { useBreakpoint, useIsTouch } from '../../hooks/useBreakpoint';
+import { useBreakpoint } from '../../hooks/useBreakpoint';
 import { YoutubePlayerContext } from '../YoutubePlayer/YoutubePlayerContext';
 import { IntroductionPage } from '../OpenPage/OpenPage';
 import { GridButton } from '../GridButton/GridButton';
@@ -32,15 +39,7 @@ export const AlbumsGrid: FC<IAlbumsGridProps> = ({
 	const [selectedPosition, setSelectedPosition] =
 		useState<GridItemPosition>();
 	const { setVideoId } = useContext(YoutubePlayerContext);
-	const isTouch = useIsTouch();
 	const { isMobile } = useBreakpoint();
-
-	/**
-	 * The tile the last tap landed on. Tracked separately from focusedAlbum
-	 * because mobile browsers also fire a synthetic mouseenter on tap, which
-	 * would otherwise make the first tap look like the second one.
-	 */
-	const lastTappedAlbumId = useRef<AlbumId>();
 
 	const containerDivRef = useCallback(
 		(node: any) => {
@@ -59,28 +58,19 @@ export const AlbumsGrid: FC<IAlbumsGridProps> = ({
 
 	const handleExitZoom = useCallback(() => {
 		setIsZoomedOut(false);
-		lastTappedAlbumId.current = undefined;
 	}, []);
 
+	// One tap opens the album, on touch exactly as on a laptop. The zoomed-out
+	// neighbours view is reached from the shuffle button and the per-tile
+	// neighbours button, not from tapping a cover.
 	const handleClickGridAlbum = useCallback(
 		(album: AlbumData, position: GridItemPosition) => {
-			// On touch the first tap does what hovering does on a desktop:
-			// focus the album and pull its neighbours in. Tapping the same tile
-			// again is what opens it.
-			if (isTouch && lastTappedAlbumId.current !== album.id) {
-				lastTappedAlbumId.current = album.id;
-				forceFocusAlbum(album);
-				setIsZoomedOut(true);
-				return;
-			}
-
-			lastTappedAlbumId.current = undefined;
 			handleFocusAlbum(undefined);
 			setSelectedAlbum(album);
 			setSelectedPosition(position);
 			setIsZoomedOut(false);
 		},
-		[forceFocusAlbum, handleFocusAlbum, isTouch],
+		[handleFocusAlbum],
 	);
 
 	const handleSelectRelatedAlbum = useCallback(
@@ -102,7 +92,6 @@ export const AlbumsGrid: FC<IAlbumsGridProps> = ({
 		const randomAlbum = albums[randomAlbumId];
 		// forced, so shuffling again while already zoomed out still works
 		forceFocusAlbum(randomAlbum);
-		lastTappedAlbumId.current = randomAlbumId;
 		setIsZoomedOut(true);
 	}, [albums, forceFocusAlbum]);
 
@@ -110,7 +99,6 @@ export const AlbumsGrid: FC<IAlbumsGridProps> = ({
 		setSelectedAlbum(undefined);
 		setSelectedPosition(undefined);
 		setVideoId('');
-		lastTappedAlbumId.current = undefined;
 	}, [setVideoId]);
 
 	const handleZoomOutClick = useCallback(() => {

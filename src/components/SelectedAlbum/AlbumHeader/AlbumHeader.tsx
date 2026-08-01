@@ -14,9 +14,10 @@ const AlbumHeaderContainer = styled.div`
 	justify-content: space-between;
 	align-items: center;
 	width: 100%;
-	/* was a flat 250px, which ate a third of a 800px-tall laptop before the
-	   details column got any room */
-	height: min(250px, 22vh);
+	/* Only holds two 48px buttons. It was a flat 250px, which left a band of
+	   empty space above the content on every screen and ate a third of a
+	   800px-tall laptop before the details column got any room. */
+	height: min(120px, 12vh);
 	flex: none;
 	box-sizing: border-box;
 	padding: 10px min(40px, 4vw) 0;

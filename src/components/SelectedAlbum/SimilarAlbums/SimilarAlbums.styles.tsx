@@ -33,16 +33,31 @@ export const SimilarAlbumsContainer = styled.div`
 	}
 `;
 
+/**
+ * Holds the title, and on mobile the graphic-vector toggle. The toggle used to
+ * be the last item inside the scrolling row, where it slid out of reach as soon
+ * as you scrolled the covers - here it stays put on the left.
+ */
+export const SimilarAlbumsHeader = styled.div`
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	gap: 12px;
+	margin-bottom: 25px;
+
+	${media.belowWide} {
+		margin-bottom: 10px;
+	}
+`;
+
 export const SimilarAlbumsTitle = styled.span`
 	font-weight: 400;
 	font-size: 18px;
 	line-height: 22px;
 	color: rgba(255, 255, 255, 0.8);
-	margin-bottom: 25px;
 
 	${media.belowWide} {
 		font-size: 16px;
-		margin-bottom: 10px;
 	}
 `;
 

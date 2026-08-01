@@ -4,7 +4,9 @@ import { GRID_ZOOM_DURATION_MS, media } from '../../common/breakpoints';
 export const GridWrapper = styled.div<{ size: number; isZoomedOut: boolean }>`
 	/* deliberately wider than the window: the mosaic is meant to be panned */
 	width: 180%;
-	padding: 40px;
+	/* no padding: it read as a band of dead space along the top and left edges
+	   once you scrolled to them. The mosaic goes edge to edge. */
+	padding: 0;
 	display: grid;
 	box-sizing: border-box;
 	grid-template-columns: ${({ size }) =>
@@ -26,11 +28,16 @@ export const GridWrapper = styled.div<{ size: number; isZoomedOut: boolean }>`
 		/* panning in two axes at once on a touch screen is miserable - fit the
 		   width and let it scroll vertically only */
 		width: 100%;
-		padding: 8px;
-		/* at 180% wide, scaling about the left edge happens to land back on the
-		   viewport (180 * 0.55 ~= 100). At 100% wide it would leave the zoomed
-		   grid squeezed into the left 55%, so scale about the middle instead. */
-		transform-origin: center;
+
+		/*
+		 * No zoom-out scale here. The desktop grid is 180% wide, so scaling it
+		 * to 0.55 lands back on the viewport (180 * 0.55 ~= 100); at 100% wide
+		 * the same scale just squeezes the mosaic into a strip with empty
+		 * margins either side. The zoomed-out state still reads clearly from
+		 * the dimming and the enlarged neighbours, and it keeps the grid
+		 * filling the screen.
+		 */
+		transform: none;
 	}
 `;
 

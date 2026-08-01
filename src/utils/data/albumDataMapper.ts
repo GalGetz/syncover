@@ -3,14 +3,35 @@ import { Album, AlbumId, AlbumData } from '../../common/dataTypes';
 export const buildAlbumDataMapping = (
 	albums: Album[],
 ): Record<AlbumId, AlbumData> => {
-	const allAlbumIds = albums.map((album) => album.id);
+	const albumById = new Map(albums.map((album) => [album.id, album]));
 
 	return albums.reduce<Record<AlbumId, AlbumData>>((res, album) => {
-		const validSimilarAlbums = album.similarAlbums.filter(
-			(similarAlbumId) => allAlbumIds.includes(similarAlbumId),
-		);
+		/*
+		 * Two things get dropped from the nearest-neighbours list:
+		 *
+		 * ids that aren't loaded, which matters when ALBUMS_AMOUNT in App.tsx
+		 * truncates the dataset; and entries whose cover image is one already in
+		 * the list. 280 of the 3,567 lists contain two records the dataset gave
+		 * the same Spotify cover url - distinct albums by name ("Led Zeppelin
+		 * III" and "Led Zeppelin II", "Bob Dylan" and "Dylan"), so deduplicating
+		 * by id or title does not catch them, but they render as the same cover
+		 * twice in a row. The list is ordered by similarity, so keep the first.
+		 */
+		const seenImages = new Set<string>();
+		const validSimilarAlbums = album.similarAlbums.filter((similarAlbumId) => {
+			const similarAlbum = albumById.get(similarAlbumId);
+			if (!similarAlbum) return false;
 
-		const albumData = {
+			const cover = similarAlbum.thumbnails.small;
+			if (seenImages.has(cover)) return false;
+
+			seenImages.add(cover);
+			return true;
+		});
+
+		// assigned rather than spread into a new object each time: at 3,567
+		// albums, rebuilding the accumulator per entry is millions of copies
+		res[album.id as AlbumId] = {
 			...album,
 			similarAlbums: validSimilarAlbums,
 			// the CDN url itself - the browser fetches it lazily when the tile
@@ -18,10 +39,7 @@ export const buildAlbumDataMapping = (
 			image: album.thumbnails.small,
 		};
 
-		return {
-			...res,
-			[album.id as AlbumId]: albumData,
-		};
+		return res;
 	}, {});
 };
 
