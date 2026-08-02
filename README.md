@@ -8,7 +8,7 @@ Every cover is analysed for its dominant colours, its typography and people, and
 
 ![The Syncover grid](docs/images/grid.jpg)
 
-A final project for the Department of Visual Communication, Tel Aviv University. The accompanying essay lives at [syncover.webflow.io](https://syncover.webflow.io/).
+A final project for the Department of Visual Communication, Bezalel. The accompanying essay lives at [syncover.webflow.io](https://syncover.webflow.io/).
 
 ---
 
@@ -102,6 +102,5 @@ Nothing in the repository can regenerate or extend this file. Treat it as an art
 
 ## Credits
 
-A final project for the Department of Visual Communication, Tel Aviv University.
 Graphic vectors originally generated with [Processing](https://processing.org/).
 Album data from [MusicBrainz](https://musicbrainz.org/) and the [Spotify API](https://developer.spotify.com/documentation/web-api/).
