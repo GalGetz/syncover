@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-"Syncover" — a research/exhibition web app (TAU project) that renders ~3,500 music album covers as one giant CSS grid. Hovering an album highlights its visually-similar neighbors; clicking opens a full-screen detail overlay with the cover's extracted colors, visual traits, a generated graphic vector, and YouTube audio playback. Desktop only. Live at **https://syncover.co**.
+"Syncover" — a research/exhibition web app (TAU project) that renders ~3,500 music album covers as one giant CSS grid. Hovering an album highlights its visually-similar neighbors; clicking opens a full-screen detail overlay with the cover's extracted colors, visual traits, a generated graphic vector, and YouTube audio playback. Responsive down to phones. Live at **https://syncover.co**.
 
 ## Commands
 
@@ -53,8 +53,8 @@ All data is static and bundled — there is no backend.
 
 1. `src/assets/db_dump_ns.json` (8 MB, 3,567 entries keyed by album UUID) is loaded via **dynamic `import()`** in `utils/data/albumDataLoader.ts` so it lands in a lazy chunk, not the main bundle. It is ~1.4 MB brotli over the wire and dominates first paint.
 2. `adaptAlbum()` maps the raw snake_case ML output (`RawAlbumData` in `common/dataTypes.ts`) to the camelCase `Album` domain type. Conventions that matter: `ns` is the *nearest-neighbors* list that becomes `similarAlbums`; the 0/1 trait columns (`drawing`, `photography`, `musical`, `geometric`, `fashion`, `urban`) become `is*` booleans; `pesrons` and `text_blocks` become `personQuads` / `textQuads`. Raw JSON keys contain known typos (`pesrons`) — preserve them when reading, they match the data file.
-3. `utils/data/albumImageFetcher.ts` fetches **every** small thumbnail on boot through `pLimit(50)` and converts each to a blob object URL. Covers come from Spotify's CDN (`i.scdn.co`); small and large share one image id, differing only in the size prefix. This is why first load is slow and why `GridLoader` exists.
-4. `buildAlbumDataMapping()` joins albums + images into `Record<AlbumId, AlbumData>`, dropping `similarAlbums` ids that aren't in the loaded set (important when `ALBUMS_AMOUNT` in `App.tsx` truncates the dataset).
+3. Covers come from Spotify's CDN (`i.scdn.co`); small and large share one image id, differing only in the size prefix. `AlbumData.image` is **the CDN url itself** — tiles render it with `loading="lazy"`, so the browser fetches only what is scrolled to. This used to be a boot-time pass that pulled all 3,567 thumbnails into blob object URLs before the grid could paint; that made first load slow on desktop and impossible on a phone. `utils/data/albumImageFetcher.ts` now only holds the single-image `fetchImage` used for high-res hot-swaps. **Don't reintroduce a bulk prefetch** — `GridLoader` waits on the dataset alone.
+4. `buildAlbumDataMapping()` maps albums into `Record<AlbumId, AlbumData>`, dropping `similarAlbums` ids that aren't in the loaded set (important when `ALBUMS_AMOUNT` in `App.tsx` truncates the dataset).
 5. `hooks/useAlbumsData.tsx` orchestrates 1–4 and is the single entry point; `App.tsx` passes the resulting record down.
 
 Higher-resolution covers are hot-swapped in later (`useHighResImage`, and the focus effect inside `AlbumItem`) — `thumbnails.small` is the grid image, `thumbnails.large` the detail image.
@@ -67,7 +67,7 @@ Higher-resolution covers are hot-swapped in later (`useHighResImage`, and the fo
 
 `AlbumsGrid.tsx` is the de-facto controller — nearly all interaction state lives there:
 
-- **`focusedAlbum`** (`useFocusAlbum`) — hover state. Focus is deliberately disabled for the first 1500 ms after mount so the entry animation isn't interrupted.
+- **`focusedAlbum`** (`useFocusAlbum`) — hover state. Focus is deliberately disabled for the first 1500 ms after mount so the entry animation isn't interrupted. `handleFocusAlbum` is the hover path and is suppressed while zoomed out; `forceFocusAlbum` is the tap/shuffle path and isn't, since on touch tapping a neighbor is the only way to move the focus.
 - **`selectedAlbum` + `selectedPosition`** — click state. The clicked tile's `getBoundingClientRect()` is captured and threaded into `SelectedAlbum` → `AlbumImage`, which animates the cover from its grid position to a fixed target. Losing that position breaks the open animation.
 - **`isZoomedOut`** — "explore neighbors" mode: the whole `GridWrapper` scales to 0.55 while the focused album and its neighbors scale up, so similar covers visually converge. `Escape` exits.
 
@@ -75,7 +75,25 @@ The grid is a single flat `display: grid` with `auto-fill` (no row/column model)
 
 Audio is a single hidden YouTube iframe: `YoutubePlayerContextProvider` renders `<YouTube>` inside an `opacity: 0` wrapper and exposes `{isPlaying, videoId, setVideoId, toggleVideoPlay}` via `YoutubePlayerContext`. Any component that wants sound sets a video id through the context rather than rendering its own player. Spacebar toggles playback (handled in `SelectedAlbum`).
 
-Overlays are plain conditional renders on top of the grid, all sharing `SelectedAlbum.styles`' `OverlayWrapper`/`OverlayBackground`: `OpenPage` (intro, shown first), `SelectedAlbum` (detail view), and `MobilePage` — `App.tsx` short-circuits to the mobile block-page below 760 px, so mobile layouts are intentionally unimplemented.
+Overlays are plain conditional renders on top of the grid, all sharing `SelectedAlbum.styles`' `OverlayWrapper`/`OverlayBackground`: `OpenPage` (intro, shown first), `SelectedAlbum` (detail view), and `MobilePage` — now only a last-resort block for viewports under 320 px wide or 380 px tall (`UNSUPPORTED_QUERY`).
+
+## Responsive
+
+**`src/common/breakpoints.ts` is the single source of truth.** Widths, the `media.*` prefixes for styled-components, `QUERIES` for `useMediaQuery`, and the per-breakpoint `TILE_SIZE` all live there — don't reintroduce bare pixel literals in a styles file. `media.belowWide` is the pre-existing `max-width: 1799px` tier that eight styles files used to spell out by hand.
+
+Four things about this that are easy to get wrong:
+
+- **Tap-vs-hover keys off `(hover: none)`, never off width** (`media.touch` / `useIsTouch`). A touchscreen laptop should keep hover; a narrow desktop window should too.
+- **Touch needs two taps to open an album.** Hover is what normally focuses a tile, so on touch the first tap focuses it and zooms out to its neighbors, and a second tap on the *same* tile opens it. `AlbumsGrid` tracks that with a `lastTappedAlbumId` ref rather than `focusedAlbum`, because mobile browsers also fire a synthetic `mouseenter` on tap. Related: bind tile handlers to `AlbumItemContainer` **only** — binding them to the inner `<img>` as well fires every tap twice and silently collapses the gesture.
+- **Nothing may assume a fixed cover position.** `AlbumImage` renders an invisible flow slot, measures it, and animates the cover to that rect; the target used to be hardcoded offsets that overflowed below ~1500 px. On touch it skips the fly-in entirely and renders in flow.
+- **The vertical axis matters.** `media.shortViewport` (≤920 px tall) exists because a 1280×800 laptop had no room for the similar-albums row. `GraphicOverview.styles`' `VERTICAL_BUDGET` is what the graphic subtracts before sizing itself; if you add anything to the details column, that number is what has to change.
+
+Two traps that cost real debugging time:
+
+- The hidden YouTube iframe defaults to **640×390**. Left at that size it is wider than a phone, so the browser widens the layout viewport to fit it and scales the whole page down — every mobile layout arrives pre-shrunk. `YoutubePlayerWrapper` collapses to 0×0 with `overflow: hidden` (hiding the iframe outright can stop playback).
+- Entering the zoomed-out view scales `GridWrapper` about `transform-origin: left`, which displaces the focused tile in proportion to the grid's height. On a tall mobile grid that is thousands of pixels, i.e. a blank screen. The focused tile calls `scrollIntoView` on itself once the transition settles (`GRID_ZOOM_DURATION_MS`) — that replaced a fixed `window.scrollTo(0, 300)` and also fixes the shuffle button, which focuses an album that was never on screen.
+
+iOS blocks autoplay outside a user gesture, so the autoplay-on-select effect is skipped under `useIsTouch` and the play button is the only way to start audio there.
 
 ### The graphic vector (`AlbumGraphic`)
 
@@ -95,5 +113,6 @@ Three things that will bite you:
 - `utils/data/*` = raw-data adaptation and fetching; `utils/ui/*` = presentation-derived logic. Hooks in `src/hooks` are cross-component; hooks used by one component sit next to it (e.g. `AlbumItem/useFocusClass.tsx`).
 - `common/dataTypes.ts` holds domain types, `common/uiTypes.ts` holds view types. `common/consts.ts` also holds `bestAlbumsNeighbors` — a hand-picked list of album ids used by the shuffle buttons, since random albums often have weak neighbor sets.
 - **`AlbumColor` has both `priority` and `weight`.** `adaptAlbumColors` sorts on `albumColor[4]`, which does not exist — the raw arrays are `[r,g,b,weight]` — so that sort is a no-op and the detail-panel colour strip renders in reversed JSON order. `weight` (index 3) is the real dominance figure; rank colours with `sortColorsByWeight`, and don't "fix" the strip unless you mean to change its order.
-- TS is `strict`, but the codebase leans on `any` for DOM refs and keyboard events. `useIsVisible` is a stub that always returns `true` (its IntersectionObserver body is commented out) — virtualization was tried and abandoned.
+- TS is `strict`, but the codebase leans on `any` for DOM refs and keyboard events.
+- `useIsVisible` starts `false` and only ever flips to `true`, so tiles mount as they are scrolled to and then stay mounted. It shares **one** `IntersectionObserver` via `utils/ui/visibilityObserver.ts` — an observer per tile is itself the cost you were avoiding at 3,567 tiles, which is the trap the first attempt at this fell into.
 - Known console error, pre-existing and unfixed: `Cannot read properties of null (reading 'src')` on album open.

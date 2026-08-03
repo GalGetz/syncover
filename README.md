@@ -47,9 +47,9 @@ npm run build    # production build → build/
 npm test         # jest via react-scripts
 ```
 
-Desktop only — below 760 px the app deliberately shows a "not supported on mobile" page.
+Works on desktop, laptop and phone. On a touch screen the first tap on a cover pulls its similar albums in around it, and a second tap on the same cover opens it. Below 320 px wide it gives up and asks for a bigger screen.
 
-Expect a slow first load: the grid prefetches all 3,567 thumbnails before it renders.
+Covers load lazily as you scroll, so the grid appears in well under a second and only fetches the tiles you actually reach.
 
 Built with Create React App, TypeScript and styled-components. See [CLAUDE.md](CLAUDE.md) for the architecture in detail.
 

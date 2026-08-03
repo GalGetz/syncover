@@ -1,30 +1,20 @@
 import { useState, useEffect } from 'react';
+import { observeVisibility } from '../utils/ui/visibilityObserver';
 
-const OPTIONS = {
-	root: null,
-	rootMargin: '0px 0px 0px 0px',
-	threshold: 0,
-};
+/**
+ * Whether `elementRef` has come near the viewport yet. Starts false and only
+ * ever flips to true, so tiles mount as they are scrolled to and then stay
+ * mounted - a grid of 3,567 covers cannot all be live at once on a phone.
+ */
+export const useIsVisible = (elementRef: { current: Element | null }) => {
+	const [isVisible, setIsVisible] = useState(false);
 
-export const useIsVisible = (elementRef: any) => {
-	const [isVisible, setIsVisible] = useState(true);
+	useEffect(() => {
+		const element = elementRef.current;
+		if (isVisible || !element) return undefined;
 
-	// useEffect(() => {
-	// 	if (elementRef.current) {
-	// 		const intersectObserver = new IntersectionObserver(
-	// 			(entries, observer) => {
-	// 				entries.forEach((entry) => {
-	// 					if (entry.isIntersecting) {
-	// 						setIsVisible(true);
-	// 						observer.unobserve(elementRef.current);
-	// 					}
-	// 				});
-	// 			},
-	// 			OPTIONS,
-	// 		);
-	// 		intersectObserver.observe(elementRef.current);
-	// 	}
-	// }, [elementRef, isConstantlyVisible, isVisible]);
+		return observeVisibility(element, () => setIsVisible(true));
+	}, [elementRef, isVisible]);
 
 	return { isVisible };
 };

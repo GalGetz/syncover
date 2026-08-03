@@ -1,4 +1,5 @@
 import styled from 'styled-components';
+import { media } from '../../../../common/breakpoints';
 import { FadeInDiv } from '../../../Base/FadeInDiv';
 
 export const TextureContainer = styled(FadeInDiv)`
@@ -23,7 +24,7 @@ export const TextureImage = styled.img`
 	width: 28px;
 	height: 28px;
 
-	@media (max-width: 1799px) {
+	${media.belowWide} {
 		width: 24px;
 		height: 24px;
 	}

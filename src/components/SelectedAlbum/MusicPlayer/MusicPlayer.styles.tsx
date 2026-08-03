@@ -1,4 +1,5 @@
 import styled from 'styled-components';
+import { media } from '../../../common/breakpoints';
 import { FadeInDiv } from '../../Base/FadeInDiv';
 
 export const MusicPlayerContainer = styled(FadeInDiv)`
@@ -27,6 +28,10 @@ export const SongName = styled.span`
 	font-size: 14px;
 	color: #ffffff;
 	max-width: 247px;
+
+	${media.mobile} {
+		max-width: none;
+	}
 	overflow: hidden;
 	white-space: nowrap;
 	text-overflow: ellipsis;
@@ -41,10 +46,20 @@ export const PlayerAnimation = styled.img`
 	height: 70px;
 	opacity: 0.8;
 	user-select: none;
+
+	/* purely decorative, and 270px of it would push the track name off screen */
+	${media.mobile} {
+		display: none;
+	}
 `;
 
 export const LeftSideContainer = styled.div`
 	display: flex;
 	justify-content: center;
 	align-items: center;
+	min-width: 0;
+
+	${media.mobile} {
+		flex: 1 1 auto;
+	}
 `;

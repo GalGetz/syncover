@@ -4,22 +4,15 @@ import {
 	useContext,
 	useEffect,
 	useMemo,
-	useRef,
 	useState,
 } from 'react';
-import styled from 'styled-components';
 import { shuffle } from 'lodash';
-import { AlbumItem, MemoizedAlbumItem } from './AlbumItem/AlbumItem';
-import { Album, AlbumData, AlbumId } from '../../common/dataTypes';
+import { MemoizedAlbumItem } from './AlbumItem/AlbumItem';
+import { AlbumData } from '../../common/dataTypes';
 import { IAlbumsGridProps } from './AlbumsGrid.types';
-import {
-	bestAlbumsNeighbors,
-	DEFAULT_GRID_TILE_SIZE,
-} from '../../common/consts';
-import {
-	isFocusedOrSimilar,
-	resolveFocusDetails,
-} from '../../utils/ui/albumFocusHandler';
+import { bestAlbumsNeighbors } from '../../common/consts';
+import { TILE_SIZE } from '../../common/breakpoints';
+import { resolveFocusDetails } from '../../utils/ui/albumFocusHandler';
 import {
 	GridCloseZoombutton,
 	GridSimilarAlbumsTitle,
@@ -28,35 +21,48 @@ import {
 import { GridItemPosition } from '../../common/uiTypes';
 import { SelectedAlbum } from '../SelectedAlbum/SelectedAlbum';
 import { useFocusAlbum } from '../../hooks/useFocusAlbum';
+import { useBreakpoint } from '../../hooks/useBreakpoint';
 import { YoutubePlayerContext } from '../YoutubePlayer/YoutubePlayerContext';
 import { IntroductionPage } from '../OpenPage/OpenPage';
 import { GridButton } from '../GridButton/GridButton';
 import { ActionButton } from '../SelectedAlbum/ActionButton/ActionButton';
-import {MobilePage} from '../MobilePage/MobilePage';
 
 export const AlbumsGrid: FC<IAlbumsGridProps> = ({
 	albums,
-	tileSize = DEFAULT_GRID_TILE_SIZE,
+	tileSize = TILE_SIZE.default,
 }) => {
 	const [showIntroPage, setShowIntroPage] = useState(true);
 	const [isZoomedOut, setIsZoomedOut] = useState(false);
-	const { focusedAlbum, handleFocusAlbum } = useFocusAlbum(isZoomedOut);
+	const { focusedAlbum, handleFocusAlbum, forceFocusAlbum } =
+		useFocusAlbum(isZoomedOut);
 	const [selectedAlbum, setSelectedAlbum] = useState<AlbumData>();
 	const [selectedPosition, setSelectedPosition] =
 		useState<GridItemPosition>();
-	const { setVideoId, isPlaying, toggleVideoPlay } =
-		useContext(YoutubePlayerContext);
+	const { setVideoId } = useContext(YoutubePlayerContext);
+	const { isMobile } = useBreakpoint();
 
-	const containerDivRef = useCallback((node: any) => {
-		if (node !== null) {
-			window.scrollTo(250, 500);
-		}
-	}, []);
+	const containerDivRef = useCallback(
+		(node: any) => {
+			if (node === null) return;
+
+			// the grid is wider than the window on desktop, so open part-way in;
+			// on mobile it is exactly one screen wide and scrolls vertically only
+			window.scrollTo(isMobile ? 0 : 250, isMobile ? 200 : 500);
+		},
+		[isMobile],
+	);
 
 	const handleOpenIntroPage = useCallback((isOpened: boolean) => {
 		setShowIntroPage(isOpened);
 	}, []);
 
+	const handleExitZoom = useCallback(() => {
+		setIsZoomedOut(false);
+	}, []);
+
+	// One tap opens the album, on touch exactly as on a laptop. The zoomed-out
+	// neighbours view is reached from the shuffle button and the per-tile
+	// neighbours button, not from tapping a cover.
 	const handleClickGridAlbum = useCallback(
 		(album: AlbumData, position: GridItemPosition) => {
 			handleFocusAlbum(undefined);
@@ -84,9 +90,10 @@ export const AlbumsGrid: FC<IAlbumsGridProps> = ({
 	const handleShuffleAlbumFocus = useCallback(() => {
 		const randomAlbumId = shuffle(bestAlbumsNeighbors)[0];
 		const randomAlbum = albums[randomAlbumId];
-		handleFocusAlbum(randomAlbum);
+		// forced, so shuffling again while already zoomed out still works
+		forceFocusAlbum(randomAlbum);
 		setIsZoomedOut(true);
-	}, [albums, handleFocusAlbum]);
+	}, [albums, forceFocusAlbum]);
 
 	const handleDismiss = useCallback(() => {
 		setSelectedAlbum(undefined);
@@ -95,15 +102,16 @@ export const AlbumsGrid: FC<IAlbumsGridProps> = ({
 	}, [setVideoId]);
 
 	const handleZoomOutClick = useCallback(() => {
+		// the focused tile scrolls itself into view once the scale settles - see
+		// AlbumItem - which works at any grid height, unlike a fixed offset
 		setIsZoomedOut(true);
-		window.scrollTo(0, 300);
 	}, []);
 
 	useEffect(() => {
 		const handleKeyboard = (event: any) => {
 			// Escape button click
 			if (event.key === 'Escape') {
-				setIsZoomedOut(false);
+				handleExitZoom();
 				event.preventDefault();
 			}
 		};
@@ -112,7 +120,7 @@ export const AlbumsGrid: FC<IAlbumsGridProps> = ({
 		return () => {
 			document.removeEventListener('keydown', handleKeyboard);
 		};
-	}, []);
+	}, [handleExitZoom]);
 
 	const GridMatrix = useMemo(() => {
 		if (!albums) {
@@ -171,7 +179,7 @@ export const AlbumsGrid: FC<IAlbumsGridProps> = ({
 						icon="close"
 						isSelected={false}
 						isFlat={true}
-						onClick={() => setIsZoomedOut(false)}
+						onClick={handleExitZoom}
 					/>
 				</GridCloseZoombutton>
 			)}

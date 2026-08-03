@@ -1,8 +1,10 @@
 import React, { FC, useCallback, useMemo, useState } from 'react';
 import { ActionButton } from '../ActionButton/ActionButton';
+import { useBreakpoint } from '../../../hooks/useBreakpoint';
 import { SimilarAlbum } from './SimilarAlbum';
 import {
 	SimilarAlbumsContainer,
+	SimilarAlbumsHeader,
 	SimilarAlbumsLineContainer,
 	SimilarAlbumsTitle,
 } from './SimilarAlbums.styles';
@@ -14,6 +16,8 @@ export const SimilarAlbums: FC<ISimilarAlbumsProps> = ({
 	onClick,
 }) => {
 	const [showGraphicOverview, setShowGraphicOverview] = useState(false);
+	const { isMobile } = useBreakpoint();
+
 	const handleClickShowGraphicOverview = useCallback(() => {
 		setShowGraphicOverview(!showGraphicOverview);
 	}, [showGraphicOverview]);
@@ -22,6 +26,7 @@ export const SimilarAlbums: FC<ISimilarAlbumsProps> = ({
 		return albums.slice(0, 10).map((album, index) => {
 			return (
 				<SimilarAlbum
+					key={album.id}
 					album={album}
 					albumIndex={index}
 					onClick={onClick}
@@ -31,16 +36,25 @@ export const SimilarAlbums: FC<ISimilarAlbumsProps> = ({
 		});
 	}, [albums, onClick, showGraphicOverview]);
 
+	const graphicOverviewToggle = (
+		<ActionButton
+			isSelected={showGraphicOverview}
+			icon={showGraphicOverview ? 'graphicOverviewFull' : 'graphicOverview'}
+			onClick={handleClickShowGraphicOverview}
+		/>
+	);
+
 	return (
 		<SimilarAlbumsContainer>
-			<SimilarAlbumsTitle>{'Similar albums:'}</SimilarAlbumsTitle>
+			<SimilarAlbumsHeader>
+				<SimilarAlbumsTitle>{'Similar albums:'}</SimilarAlbumsTitle>
+				{/* on mobile the row below scrolls, which would carry the toggle
+				    out of reach - keep it up here beside the title instead */}
+				{isMobile && graphicOverviewToggle}
+			</SimilarAlbumsHeader>
 			<SimilarAlbumsLineContainer>
 				{AlbumComponents}
-				<ActionButton
-					isSelected={showGraphicOverview}
-					icon={showGraphicOverview?"graphicOverviewFull":"graphicOverview"}
-					onClick={handleClickShowGraphicOverview}
-				/>
+				{!isMobile && graphicOverviewToggle}
 			</SimilarAlbumsLineContainer>
 		</SimilarAlbumsContainer>
 	);

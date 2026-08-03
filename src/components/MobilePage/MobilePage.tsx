@@ -10,8 +10,8 @@ export const MobilePage: FC = () => {
 		<OverlayWrapper>
 			<MobilePageContainer>
 				<BoldTitle>
-					<b>Syncover</b> is not supported on mobile
-					<br/> open on desktop to explore
+					<b>Syncover</b> needs a little more screen
+					<br/> rotate your device, or open it on a bigger one
 				</BoldTitle>
 				<ButtonWrapper onClick={handleOpenWebflow}>
 					LEARN MORE{' '}

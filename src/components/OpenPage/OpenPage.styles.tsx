@@ -1,4 +1,5 @@
 import styled from 'styled-components';
+import { media } from '../../common/breakpoints';
 import { FadeInDiv } from '../Base/FadeInDiv';
 
 export const OpenPageContainer = styled(FadeInDiv)`
@@ -6,6 +7,12 @@ export const OpenPageContainer = styled(FadeInDiv)`
 	margin: auto;
   row-gap: 45px;
   z-index: 7;
+
+	${media.mobile} {
+		padding: 32px 20px;
+		box-sizing: border-box;
+		width: 100%;
+	}
 `;
 
 export const Gifs = styled.div`
@@ -15,10 +22,35 @@ export const Gifs = styled.div`
 	gap: 56px;
 	margin: auto;
 	margin-bottom: 60px;
+
+	${media.tabletDown} {
+		width: 100%;
+		max-width: 840px;
+		gap: min(56px, 4vw);
+	}
+
+	/* three 242px columns will not fit a phone - stack them */
+	${media.mobile} {
+		flex-direction: column;
+		align-items: center;
+		gap: 24px;
+		margin-bottom: 32px;
+	}
 `;
 
 export const GifContainer = styled.div`
 	width: 242px;
+
+	${media.tabletDown} {
+		width: auto;
+		flex: 1 1 0;
+	}
+
+	${media.mobile} {
+		width: 100%;
+		max-width: 280px;
+		flex: 0 0 auto;
+	}
 `;
 
 export const BoldTitle = styled.div`
@@ -27,6 +59,12 @@ export const BoldTitle = styled.div`
 	color: #ffffff;
 	font-weight: 400;
 	margin-bottom: 60px;
+
+	${media.mobile} {
+		font-size: 17px;
+		text-align: center;
+		margin-bottom: 32px;
+	}
 `;
 
 export const BoldSubtitle = styled.div`
@@ -59,6 +97,7 @@ export const GifImage = styled.img`
 export const FindGifImage = styled.img`
 	width: 198px;
 	height: 99px;
+	max-width: 100%;
   opacity: 0.6;
 	margin-bottom: 16px;
 	animation: fadeIn 3s;
